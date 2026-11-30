@@ -2,14 +2,14 @@ let csrf = ''
 export function setCsrf(value: string): void { csrf = value }
 export const clientEvents = new EventTarget()
 let connection: EventSource | null = null
-const channels = ['notes:changed','settings:changed','library:changed','ai:changed','semantic:state','calendar:changed','conversations:changed','backup:state','restore:state','activity-log:entry','activity-log:cleared','browser:open','reconnected']
+const channels = ['notes:changed','settings:changed','library:changed','ai:changed','semantic:state','conversations:changed','backup:state','restore:state','activity-log:entry','activity-log:cleared','browser:open','reconnected']
 export function connectEvents(): () => void {
   connection?.close(); const source = new EventSource('/api/v1/events'); connection = source
   for (const channel of channels) source.addEventListener(channel, event => clientEvents.dispatchEvent(new CustomEvent(channel, { detail: JSON.parse((event as MessageEvent).data) })))
   source.addEventListener('signed-out', () => clientEvents.dispatchEvent(new Event('signed-out')))
   return () => { source.close(); if (connection === source) connection = null }
 }
-export function subscribe<T>(channel: string, callback: (value: T) => void): () => void { const listener = (event: Event) => callback((event as CustomEvent<T>).detail); clientEvents.addEventListener(channel, listener); const refresh = () => { if (channel === 'library:changed' || channel === 'calendar:changed') callback(undefined as T) }; clientEvents.addEventListener('reconnected', refresh); return () => { clientEvents.removeEventListener(channel, listener); clientEvents.removeEventListener('reconnected', refresh) } }
+export function subscribe<T>(channel: string, callback: (value: T) => void): () => void { const listener = (event: Event) => callback((event as CustomEvent<T>).detail); clientEvents.addEventListener(channel, listener); const refresh = () => { if (channel === 'library:changed') callback(undefined as T) }; clientEvents.addEventListener('reconnected', refresh); return () => { clientEvents.removeEventListener(channel, listener); clientEvents.removeEventListener('reconnected', refresh) } }
 export class HttpError extends Error {
   constructor(message: string, readonly status: number) { super(message); this.name = 'HttpError' }
 }

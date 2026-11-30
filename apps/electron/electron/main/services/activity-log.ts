@@ -2,14 +2,14 @@
 /**
  * Activity Log Bridge — main process to renderer IPC
  *
- * Main process services (transcription, calendar-sync, download-service) run
+ * Main process services (transcription and download-service) run
  * isolated from the renderer's HiDockDeviceService. They cannot call
  * deviceService.logActivity() directly. This module provides a lightweight
  * IPC bridge that emits activity log entries to the renderer window.
  *
  * Usage:
  *   import { emitActivityLog } from './activity-log'
- *   emitActivityLog('info', 'Syncing calendar...', 'Fetching from ICS URL')
+ *   emitActivityLog('info', 'Downloading recording...', 'Fetching audio from device')
  */
 
 import { BrowserWindow } from 'electron'

@@ -20,7 +20,6 @@ import { SpeakerEditor, speakerColors, type SpeakerEdit } from '../components/Sp
 import { useRecordingPlayback } from '../hooks/useRecordingPlayback'
 import { ProcessingControls } from '../components/ProcessingControls'
 import { TranscriptTools } from '../components/TranscriptTools'
-import { RecordingCalendar } from '../components/RecordingCalendar'
 import { labelTranscriptSpeakers } from '../services/transcript-speaker-labels'
 
 const ACTIVE_STAGES = ['queued', 'converting', 'diarizing', 'transcribing', 'identifying', 'summarizing']
@@ -104,7 +103,6 @@ function RecordingContent({ id, onRecordingChange }: { id: string; onRecordingCh
       <div className="overview-participants"><dt><UsersRound size={14} />Participants</dt><dd><RecordingParticipants detail={detail} onEdit={editSpeaker} /><label className="speaker-count-control">Speakers on retranscribe<select aria-label="Speaker count" disabled={active || detail.deletionPending} value={detail.expectedSpeakers ?? 'auto'} onChange={event => { void appClient.library.setSpeakerCount(id, event.target.value === 'auto' ? null : Number(event.target.value)).then(refresh).catch(reportError) }}><option value="auto">Auto · prefers 1–3</option>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label></dd>{detail.speakerLimitReached && <small className="muted">Review uncertain speaker labels.</small>}</div>
       <div className="overview-tags"><dt><Tags size={14} />Tags</dt><dd><RecordingTags key={id} id={id} tags={detail.tags ?? []} onSaved={refresh} /></dd></div>
     </dl>
-    <RecordingCalendar id={id} disabled={detail.deletionPending} />
     </details>
     </div></>} media={<>
       <div className="recording-source-heading"><h2>Audio &amp; transcript</h2><Button variant="ghost" aria-label="Search transcript" aria-expanded={searchOpen} onClick={() => { setSearchOpen(value => !value); setTranscriptSearch('') }}><Search size={15} /></Button><Button variant="ghost" aria-label="Close audio and transcript" onClick={() => setMediaOpen(false)}><X size={16} /></Button></div>

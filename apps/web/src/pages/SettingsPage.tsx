@@ -2,7 +2,7 @@ import { appClient } from '../services/app-client'
 import { desktopBridge } from '../services/desktop-recorder'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AudioLines, CalendarDays, Check, ChevronRight, FolderOpen, Info, Mic2, Monitor, Moon, Plug, Search, Sun, UserRound, X } from 'lucide-react'
+import { AudioLines, Check, ChevronRight, FolderOpen, Info, Mic2, Monitor, Moon, Plug, Search, Sun, UserRound, X } from 'lucide-react'
 import { Button, EmptyState, Toggle } from '../components/ui'
 import { reportError, updateSettings, useAppStore } from '../store/useAppStore'
 import product from '../../product.json'
@@ -14,10 +14,9 @@ import { WebUpdatesPanel } from '../components/WebUpdatesPanel'
 import { GlobalReferenceContext } from '../components/ReferenceContextEditor'
 import { SETTINGS_TABS, searchSettings, type SettingsTab } from '../settings/catalog'
 import { SemanticSearchSettings } from '../components/SemanticSearchSettings'
-import { CalendarSettings } from '../components/CalendarSettings'
 import { BrandMark } from '../components/BrandMark'
 
-const tabIcons = { general: UserRound, ai: AudioLines, voices: Mic2, calendars: CalendarDays, device: FolderOpen, agents: Plug, about: Info }
+const tabIcons = { general: UserRound, ai: AudioLines, voices: Mic2, device: FolderOpen, agents: Plug, about: Info }
 export function SettingsPage(): JSX.Element {
   const settings = useAppStore(s => s.settings)
   const [params, setParams] = useSearchParams()
@@ -50,7 +49,7 @@ export function SettingsPage(): JSX.Element {
         const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? (index + 1) % SETTINGS_TABS.length : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? (index + SETTINGS_TABS.length - 1) % SETTINGS_TABS.length : event.key === 'Home' ? 0 : event.key === 'End' ? SETTINGS_TABS.length - 1 : null
         if (next !== null) { event.preventDefault(); select(SETTINGS_TABS[next].id); (tabs.current?.children[next] as HTMLButtonElement | undefined)?.focus() }
       }}><Icon size={15} />{value.label}</button>
-    })}</div></aside><div className="settings-panel-scroll"><header className="settings-panel-heading"><h1>{SETTINGS_TABS.find(value => value.id === tab)?.label}</h1><p>{tab === 'ai' ? 'Choose where transcription and text generation happen. Models and processing run on your server.' : tab === 'general' ? 'Make this library feel like yours.' : tab === 'device' ? 'Manage your recorder, server storage and backups.' : tab === 'voices' ? 'Review and remember the people in your recordings.' : tab === 'calendars' ? 'Connect meetings to the recordings in your library.' : tab === 'agents' ? 'Let your AI tools work with your library.' : 'Version information, updates and credits.'}</p></header>
+    })}</div></aside><div className="settings-panel-scroll"><header className="settings-panel-heading"><h1>{SETTINGS_TABS.find(value => value.id === tab)?.label}</h1><p>{tab === 'ai' ? 'Choose where transcription and text generation happen. Models and processing run on your server.' : tab === 'general' ? 'Make this library feel like yours.' : tab === 'device' ? 'Manage your recorder, server storage and backups.' : tab === 'voices' ? 'Review and remember the people in your recordings.' : tab === 'agents' ? 'Let your AI tools work with your library.' : 'Version information, updates and credits.'}</p></header>
     {query.trim() && <div className="settings-search-results" role="region" aria-label="Settings search results"><p className="muted" role="status">{results.length} matching setting{results.length === 1 ? '' : 's'}</p>{results.length ? results.map(result => <button key={result.title} onClick={() => select(result.tab, result.id)}><Search size={17} /><div><small>{SETTINGS_TABS.find(value => value.id === result.tab)?.label}</small><strong>{result.title}</strong></div><ChevronRight size={16} /></button>) : <EmptyState icon={<Search size={26} />} title="No matching settings">Try a word such as language, storage, voice, or MCP.</EmptyState>}</div>}
     <div hidden={!!query.trim() || tab !== 'general'} role="tabpanel" id="settings-panel-general" aria-labelledby="settings-tab-general">
       <section className="settings-section" id="your-name" tabIndex={-1}><h2><UserRound size={18} />Your name</h2><form className="name-form" onSubmit={event => { event.preventDefault(); void updateSettings({ name }).then(success => setSaved(success)) }}><input aria-label="Your name" placeholder="Your name" value={name} onChange={event => { setName(event.target.value); setSaved(false) }} maxLength={80} /><Button type="submit" variant="primary">{saved ? <Check size={15} /> : null}{saved ? 'Saved' : 'Save name'}</Button></form></section>
@@ -58,7 +57,6 @@ export function SettingsPage(): JSX.Element {
       <GlobalReferenceContext />
     </div>
     <div hidden={!!query.trim() || tab !== 'ai'} role="tabpanel" id="settings-panel-ai" aria-labelledby="settings-tab-ai"><AISettingsPanel sections={['providers', 'transcription']} /><SemanticSearchSettings /></div>
-    <div hidden={!!query.trim() || tab !== 'calendars'} role="tabpanel" id="settings-panel-calendars" aria-labelledby="settings-tab-calendars"><CalendarSettings /></div>
     <div hidden={!!query.trim() || tab !== 'voices'} role="tabpanel" id="settings-panel-voices" aria-labelledby="settings-tab-voices"><VoiceProfilesPanel /><AISettingsPanel sections={['thresholds']} /></div>
     <div hidden={!!query.trim() || tab !== 'device'} role="tabpanel" id="settings-panel-device" aria-labelledby="settings-tab-device">
       <section className="settings-section" id="device-preferences" tabIndex={-1}><h2>Device preferences</h2><div className="setting-row"><div><strong>Connect automatically</strong></div><Toggle label="Connect automatically" checked={settings?.autoConnect ?? true} onChange={value => { void updateSettings({ autoConnect: value }) }} /></div><div className="setting-row"><div><strong>Auto-download new recordings</strong></div><Toggle label="Auto-download new recordings" checked={settings?.autoDownload ?? false} onChange={value => { void updateSettings({ autoDownload: value }) }} /></div><div className="setting-row"><div><strong>Delete from device after verified copy</strong><p>After copying, remove the closed device file only after the server verifies its saved audio.</p></div><Toggle label="Delete from device after verified copy" checked={settings?.autoDeleteFromDevice ?? false} onChange={value => { void updateSettings({ autoDeleteFromDevice: value }) }} /></div></section>

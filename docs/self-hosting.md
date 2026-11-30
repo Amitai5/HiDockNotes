@@ -86,7 +86,7 @@ Live capture sends sequenced stereo PCM frames to the server and saves a WAV. An
 
 ## Desktop client for the server library
 
-The desktop is a server-only client. On first launch, enter your HTTPS server origin, such as `https://notes.amitai.tech`, and choose **Connect to server**. The app reopens at your server’s owner login. It loads the hosted interface and uses the laptop’s native USB backend. Recordings, transcripts, settings, accounts, models, transcription, search, calendars and MCP all belong to the Docker server. No database, processing worker, local MCP launcher, model runtime or audio conversion tool is bundled or started on the desktop.
+The desktop is a server-only client. On first launch, enter your HTTPS server origin, such as `https://notes.amitai.tech`, and choose **Connect to server**. The app reopens at your server’s owner login. It loads the hosted interface and uses the laptop’s native USB backend. Recordings, transcripts, settings, accounts, models, transcription, search and MCP all belong to the Docker server. No database, processing worker, local MCP launcher, model runtime or audio conversion tool is bundled or started on the desktop.
 
 Use **Server → Change server** in the native menu to edit the address. A missing, invalid or unreachable server opens the connection screen; there is no local-library mode. Existing local recordings from older versions are left untouched and are never opened. Transfer an old library using a complete backup made with version 0.15.4 or earlier and restore it on the server. The client keeps only its connection preference, browser session/cache and temporary USB staging; verified uploads clear their staged audio. Only the exact configured origin can use the restricted native USB bridge. Cloudflare Access and identity-provider pages receive no native bridge. Node integration stays disabled and the hosted window remains sandboxed.
 
@@ -98,7 +98,7 @@ Choose an API or ChatGPT provider from the transcription/chat dropdown to open i
 
 **Transcription → Parallel processing** has separate integer limits for simultaneous transcriptions (1–4) and summaries (1–8), defaulting to 1 each. Transcriptions and summaries use separate worker slots and can overlap. Each recording has at most one worker; summaries use the saved transcript and release the speech worker first. Lower limits affect the next starts and allow existing work to finish. Higher limits increase peak server memory and provider requests; Docker CPU/memory settings remain upper limits with no reservations. Waiting model preparation is shared across workers, and cancelling one recording does not stop another. Retry backoff, ChatGPT account invalidation, deletion and shutdown remain scoped to the affected work. Existing saved AI settings gain these defaults automatically.
 
-Local Whisper transcription and speaker processing run on the server CPU. Models download to `/data/models` when needed. Optional semantic search is off until you choose **Download & enable** in Settings. API keys, ChatGPT tokens and private calendar links are encrypted with `/data/secrets/server.key`.
+Local Whisper transcription and speaker processing run on the server CPU. Models download to `/data/models` when needed. Optional semantic search is off until you choose **Download & enable** in Settings. API keys and ChatGPT tokens are encrypted with `/data/secrets/server.key`.
 
 To connect your ChatGPT plan from the website:
 
@@ -123,7 +123,7 @@ This uses HiDockNotes' existing ChatGPT authorization flow, not Codex or ChatGPT
 
 Use **Settings → Device & storage → Create backup**, then **Download backup**. The server also creates a backup every 24 hours while running. Archives are written to `/backups`, outside the active `/data` directory. Keep the backup dataset in your TrueNAS snapshot and replication policy; a second dataset on the same pool alone is not an independent copy.
 
-Archives contain the consistent SQLite snapshot and all complete recording audio: transcripts and corrections/history, summaries and structured outcomes, archived legacy task data and completion/dates, folders, tags, remembered people and voice embeddings, saved chats and citations, calendar metadata, settings, and server metadata. Downloadable models, caches, incomplete transfers, and the server encryption key are excluded. Reconnect AI accounts, calendars, and MCP after restore. Back up `/data/secrets` separately through your NAS recovery policy if you want to recover the server key as well.
+Archives contain the consistent SQLite snapshot and all complete recording audio: transcripts and corrections/history, summaries and structured outcomes, archived legacy task data and completion/dates, folders, tags, remembered people and voice embeddings, saved chats and citations, settings, and server metadata. Downloadable models, caches, incomplete transfers, and the server encryption key are excluded. Reconnect AI accounts and MCP after restore. Back up `/data/secrets` separately through your NAS recovery policy if you want to recover the server key as well.
 
 To migrate your desktop library:
 

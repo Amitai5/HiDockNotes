@@ -18,7 +18,6 @@ async function main() {
   try { database.exec("CREATE VIRTUAL TABLE smoke USING fts5(text); INSERT INTO smoke VALUES ('server notes')"); assert.equal(database.prepare("SELECT count(*) AS count FROM smoke WHERE smoke MATCH 'notes'").get().count, 1) }
   finally { database.close() }
   assert.equal(typeof load('sherpa-onnx-node').OfflineRecognizer, 'function')
-  assert.equal(typeof load('ical.js').parse, 'function')
   // Keep speech and search ONNX libraries isolated, as they are in production workers.
   const search = spawnSync(process.execPath, [__filename, '--search-runtime'], { encoding: 'utf8', timeout: 60000, windowsHide: true })
   if (search.error) throw search.error
@@ -26,6 +25,6 @@ async function main() {
   const ffmpeg = spawnSync(load('ffmpeg-static'), ['-version'], { encoding: 'utf8', timeout: 30000, windowsHide: true })
   if (ffmpeg.error) throw ffmpeg.error
   assert.equal(ffmpeg.status, 0, ffmpeg.stderr); assert.match(ffmpeg.stdout, /ffmpeg version/)
-  console.log('Server SQLite/FTS, speech, search CPU inference, calendar and audio conversion runtime smoke passed.')
+  console.log('Server SQLite/FTS, speech, search CPU inference and audio conversion runtime smoke passed.')
 }
 void main().catch(error => { console.error(error); process.exitCode = 1 })

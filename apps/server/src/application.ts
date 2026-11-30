@@ -23,11 +23,8 @@ import { TranscriptionQueue } from '@hidock/core/ai/queue'
 import { SemanticSearch } from '@hidock/core/search/semantic-search'
 import { UtilityEmbeddingRunner } from '@hidock/core/search/embedding-runner'
 import { searchModelDirectory } from '@hidock/core/search/semantic-model'
-import { CalendarService } from '@hidock/core/calendar/calendar-service'
-import { parseCalendarInWorker } from '@hidock/core/calendar/calendar-worker-runner'
 import { registerAIHandlers } from '@hidock/core/ipc/ai-handlers'
 import { registerTranscriptHandlers } from '@hidock/core/ipc/transcript-handlers'
-import { registerCalendarHandlers } from '@hidock/core/ipc/calendar-handlers'
 import { registerSemanticHandlers } from '@hidock/core/ipc/semantic-handlers'
 import { registerReferenceContextHandlers } from '@hidock/core/ipc/reference-context-handlers'
 import { setRecordingTags, assignRecordingProject } from '@hidock/core/services/recording-metadata'
@@ -90,12 +87,11 @@ export async function createApplication(options: ServerOptions) {
   const notes = new WrittenNotes({ changed: event => { publish('notes:changed', event); changed() } })
   registerNoteHandlers(notes)
   handle('library:content', async (options={}) => { const keywords=libraryContent(options);if(options.mode!=='meaning'||!options.query?.trim())return keywords;const meaning=await search.libraryMatches(options.query,validateLibraryScope(options.scope));return libraryContent(options,meaning) })
-  const calendar = new CalendarService({ encryption: cipher, parse: parseCalendarInWorker, changed: () => publish('calendar:changed'), libraryChanged: changed })
   const providers = providerFactory(() => chatgpt.accessToken(), message => { const id = store.activeId(); if (id) chatgpt.block(id, message) }, () => chatgpt.sessionSignal(store.activeId()))
   const conversations = registerAIHandlers(queue, vault, providers, changed, chatgpt, openBrowser, search, id => publish('conversations:changed', id), notes)
   const briefings = new ProjectBriefings({ vault, providers, state: () => queue.state(), changed: () => publish('library:changed') })
   registerProjectBriefingHandlers(briefings)
-  registerTranscriptHandlers(queue, changed); registerCalendarHandlers(calendar, async () => undefined); registerSemanticHandlers(search); registerReferenceContextHandlers(changed)
+  registerTranscriptHandlers(queue, changed); registerSemanticHandlers(search); registerReferenceContextHandlers(changed)
   handle('app:info', () => ({ name: product.name, version: product.version, runtime: process.version, platform: 'web', origin: options.origin }))
   handle('settings:get', () => db.getSettings(join(dataPath, 'recordings')))
   handle('settings:update', patch => { if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Invalid settings.'); const value = patch as Record<string, unknown>; for (const [key, item] of Object.entries(value)) { if (key === 'name') validateText(item, 80); else if (key === 'autoConnect' || key === 'autoDownload' || key === 'autoDeleteFromDevice') validateBoolean(item); else if (key === 'appearance') { if (!['light','dark','system'].includes(String(item))) throw new Error('Choose a valid appearance.') } else throw new Error('Unknown setting.') }; db.saveSettings(value); const settings = db.getSettings(join(dataPath, 'recordings')); publish('settings:changed', settings); return settings })
@@ -117,7 +113,7 @@ export async function createApplication(options: ServerOptions) {
   const backup = () => backups.create(join(backupPath, 'HiDockNotes-' + new Date().toISOString().replaceAll(':', '-') + '.tar.gz'))
   handle('backup:get-state', () => backups.state()); handle('backup:create', backup); handle('backup:cancel', () => backups.cancel())
   handle('restore:state', () => restore.state()); handle('restore:cancel', () => restore.cancel())
-  handle('restore:confirm', async (id, confirmed) => { if (confirmed !== true || restore.state().preview?.id !== id) throw new Error('Verify and confirm the backup first.'); if (!options.onRestore) throw new Error('Restore requires a managed server restart.'); maintenance = true; try { await briefings.stop(); await conversations.stop(); await queue.stop(); await search.stop(); await calendar.stop(); await deletion.drain(); if (!await backup()) throw new Error('Safety backup was cancelled.'); await restore.schedule(validateId(id)); options.onRestore(); return true } catch (error) { maintenance = false; briefings.resume(); if (options.processing !== false) { queue.start(); calendar.start(); await search.initialize() }; throw error } })
+  handle('restore:confirm', async (id, confirmed) => { if (confirmed !== true || restore.state().preview?.id !== id) throw new Error('Verify and confirm the backup first.'); if (!options.onRestore) throw new Error('Restore requires a managed server restart.'); maintenance = true; try { await briefings.stop(); await conversations.stop(); await queue.stop(); await search.stop(); await deletion.drain(); if (!await backup()) throw new Error('Safety backup was cancelled.'); await restore.schedule(validateId(id)); options.onRestore(); return true } catch (error) { maintenance = false; briefings.resume(); if (options.processing !== false) { queue.start(); await search.initialize() }; throw error } })
   await registerUploads(app, dataPath, id => { if (options.processing !== false) queue.enqueue(id); changed() })
   app.get('/healthz', async () => ({ status: maintenance ? 'maintenance' : 'ok', version: product.version }))
   app.post<{ Params: { operation: string }; Body: { args: unknown[] } }>('/api/v1/rpc/:operation', async (request, reply) => { if (maintenance) return reply.code(503).send({ error: 'The library is restarting after restore.' }); if (!Array.isArray(request.body?.args) || request.body.args.length > 8) throw new Error('Invalid operation arguments.'); return { result: await invoke(request.params.operation, request.body.args) ?? null } })
@@ -166,9 +162,9 @@ export async function createApplication(options: ServerOptions) {
     } })
     app.setNotFoundHandler((request, reply) => { if (request.url.startsWith('/api/') || request.url.includes('.')) return reply.code(404).send({ error: 'Not found.' }); return reply.sendFile('index.html') })
   }
-  if (options.processing !== false) { queue.start(); calendar.start(); await search.initialize() }
+  if (options.processing !== false) { queue.start(); await search.initialize() }
   const interval = setInterval(() => { if (!maintenance && !backups.busy) void backup().catch(() => emitActivityLog('error', 'Scheduled library backup failed.')) }, 24 * 3600000); interval.unref()
-  app.addHook('preClose', async () => { for (const client of clients) client.end(); for (const playing of media.values()) for (const stream of playing) stream.destroy(); chatgpt.close(); await Promise.allSettled([briefings.stop(), conversations.stop(), queue.stop(), calendar.stop(), search.stop(), backups.stop()]) })
-  app.addHook('onClose', async () => { clearInterval(interval); for (const client of clients) client.end(); chatgpt.close(); await briefings.stop(); await conversations.stop(); await queue.stop(); await calendar.stop(); await search.stop(); await backups.stop(); await restore.stop(); await deletion.drain(); db.closeDatabase(); clearProcedures() })
+  app.addHook('preClose', async () => { for (const client of clients) client.end(); for (const playing of media.values()) for (const stream of playing) stream.destroy(); chatgpt.close(); await Promise.allSettled([briefings.stop(), conversations.stop(), queue.stop(), search.stop(), backups.stop()]) })
+  app.addHook('onClose', async () => { clearInterval(interval); for (const client of clients) client.end(); chatgpt.close(); await briefings.stop(); await conversations.stop(); await queue.stop(); await search.stop(); await backups.stop(); await restore.stop(); await deletion.drain(); db.closeDatabase(); clearProcedures() })
   return app
 }

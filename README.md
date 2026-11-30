@@ -23,7 +23,6 @@ The desktop application is a server-only client with native USB transport on you
 | Project catch-up | Generate an on-demand project briefing with recent decisions, changes across meetings, open questions, cited source passages. |
 | Saved conversations | Create, rename, search, and reopen Assistant chats with their project scope and source citations. Complete backups include them. |
 | Search by meaning | Optionally download a small local model to combine semantic matches with keyword search in Library and Assistant. |
-| Calendar-linked meetings | Connect a Google Calendar private iCal feed and link matching events, agendas, and invitees to recordings. |
 | Transcript corrections | Edit text, restore earlier versions, and compare a new transcription before replacing corrected work. |
 | Export and recovery | Export notes, subtitles, and playable audio; back up and restore the complete library. |
 | MCP access | Let an MCP-compatible agent search recordings by meaning and read notes, meeting outcomes, and saved reference context through the server’s authenticated, read-only HTTPS endpoint. |
@@ -139,15 +138,6 @@ Use **Enter** to send and **Shift+Enter** for a new line. **New chat** starts a 
 
 When local meaning search is enabled, Assistant combines it with keyword retrieval. Both routes cite the current transcript. Indexing runs in the background, reuses unchanged recordings, and waits while audio transcription uses the CPU. The optional model is designed for English; keyword search remains available for all recordings.
 
-### Link Google Calendar meetings
-
-1. In Google Calendar, open **Settings → your calendar → Integrate calendar** and copy **Secret address in iCal format**.
-2. In **Settings → Calendars**, enter a calendar name and paste that link. No Google Cloud project, OAuth client, or API key is required.
-3. The app refreshes the read-only feed every 15 minutes while running. Use **Refresh** for an immediate update.
-4. Open a recording, choose **Link meeting**, and select a nearby event. The event title, calendar organizer, invitees, and agenda are shown separately from transcript participants. **Use event title** asks before renaming the recording.
-
-Keep the private link secret; HiDockNotes stores it encrypted. Some work/school accounts disable private feed addresses. Google controls which events appear in the feed. See [Google's calendar setup guide](https://support.google.com/calendar/answer/37648/?hl=en) and the [feature guide](docs/chats-search-calendar.md).
-
 ### Add useful background
 
 Set shared background, people/organizations, and terminology in **Settings → General → Global context**. Add project-specific information from a folder's **Project context** button.
@@ -170,12 +160,12 @@ Exports leave the original recording in your library. DOCX export is not current
 
 Open **Settings → Device & storage → Library backup**.
 
-- **Create backup** saves a complete `.tar.gz` archive: original local audio, transcripts and revisions, summaries, projects, tags, archived legacy task data and completion history, voice profiles and samples, saved chats/messages/citations, linked calendar metadata, settings, and recovery metadata. Audio in custom storage folders is included.
+- **Create backup** saves a complete `.tar.gz` archive: original local audio, transcripts and revisions, summaries, projects, tags, archived legacy task data and completion history, voice profiles and samples, saved chats/messages/citations, settings, and recovery metadata. Audio in custom storage folders is included.
 - **Choose backup** verifies an archive and previews its contents before restoring. Restore replaces the current library; it does not merge libraries. You must save a complete safety backup of the current library before the replacement proceeds.
 
 Download device-only recordings first if you want their audio included. Rebuildable models and caches are excluded. Backups contain private audio, text, and voice data and are **not encrypted archives**. Saved credentials stay encrypted; reconnect accounts after restoring on the server.
 
-After restore, AI accounts and calendar feeds are disconnected, MCP access and optional meaning search are disabled, and automatic processing/device connection are paused for review. Saved conversations and linked event details remain available. Reconnect your accounts/calendars, review settings, and explicitly resume processing. Search model files can be downloaded again when you enable the feature. See the [recovery guide](docs/backup-transcripts-updates.md#restore-a-complete-library).
+After restore, AI accounts are disconnected, MCP access and optional meaning search are disabled, and automatic processing/device connection are paused for review. Saved conversations remain available. Reconnect your accounts, review settings, and explicitly resume processing. Search model files can be downloaded again when you enable the feature. See the [recovery guide](docs/backup-transcripts-updates.md#restore-a-complete-library).
 
 ## Privacy and storage
 
@@ -183,13 +173,12 @@ After restore, AI accounts and calendar feeds are disconnected, MCP access and o
 | --- | --- |
 | Local Whisper transcription and voice matching | No recording audio or voice embeddings. Model files download on first use. |
 | Optional search by meaning | No recording text or embeddings. The model files download only when you enable the feature. |
-| Calendar refresh | A read-only request to the Google Calendar feed you connect. Meeting links and invitees stay local and are not used as transcript evidence. |
 | Optional Gemini/OpenAI transcription | Audio chunks sent to the selected transcription provider. |
 | Summaries | Saved transcript text and applicable global/project context sent to the selected text provider. |
 | Assistant | Your question, recent chat context, retrieved recording excerpts, and applicable reference context sent to the selected text provider. |
 | MCP reads | HiDockNotes serves data locally; a cloud-backed agent may send the returned text to its own provider. |
 
-The server encrypts API keys, ChatGPT sessions and private calendar links with its persistent server key. The library database, audio files, and backup archives are not encrypted by HiDockNotes. Provider data handling and usage policies apply to anything you send to a cloud service.
+The server encrypts API keys and ChatGPT sessions with its persistent server key. The library database, audio files, and backup archives are not encrypted by HiDockNotes. Provider data handling and usage policies apply to anything you send to a cloud service.
 
 Server metadata lives in `/data/data/library.db`; audio lives under the persistent `/data` volume. Manage those paths through Docker volumes. Use a complete backup to move or recover a library. The desktop retains only its chosen server address, browser session/cache and temporary USB upload staging; completed uploads are removed from staging. It does not create or open a local library database or model cache. Existing legacy library files are left untouched.
 
@@ -265,7 +254,7 @@ npm run smoke:native
 | macOS, native Intel or Apple Silicon architecture | `npm run package:mac` |
 | Linux x64 | `npm run package:linux` |
 
-Packages are written to `release/<version>/`. Run `npm run smoke:package` after packaging to verify native USB, server setup, required resources, and the absence of local library/AI runtimes and worker bundles. Docker builds and container smoke tests verify SQLite/FTS, speech, search CPU inference, calendar and FFmpeg on the server. These checks do not open a user library or connect a recorder.
+Packages are written to `release/<version>/`. Run `npm run smoke:package` after packaging to verify native USB, server setup, required resources, and the absence of local library/AI runtimes and worker bundles. Docker builds and container smoke tests verify SQLite/FTS, speech, search CPU inference and FFmpeg on the server. These checks do not open a user library or connect a recorder.
 
 ### Release workflow
 
@@ -279,7 +268,7 @@ The workflow tests and packages Windows x64, Linux x64, Intel Mac, and Apple Sil
 
 The website/PWA lives in `apps/web`, the Fastify server in `apps/server`, and shared domain/storage/processing code in `packages/core`. See [self-hosting](docs/self-hosting.md) for web development and Docker builds.
 
-The desktop uses Electron and React for server setup, then loads the hosted interface in a sandboxed window. Its restricted preload exposes native USB only to the exact configured origin. The Docker server owns SQLite/FTS, audio conversion, isolated speech/search workers, provider credentials, calendars and MCP. Retained legacy desktop sources are unbundled references; explicit build inputs and installer checks prevent them from shipping.
+The desktop uses Electron and React for server setup, then loads the hosted interface in a sandboxed window. Its restricted preload exposes native USB only to the exact configured origin. The Docker server owns SQLite/FTS, audio conversion, isolated speech/search workers, provider credentials and MCP. Retained legacy desktop sources are unbundled references; explicit build inputs and installer checks prevent them from shipping.
 
 - `apps/electron/src/server.tsx` — server connection screen.
 - `apps/electron/electron/main/hosted-client.ts` — server window and native USB transport boundary.

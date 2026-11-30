@@ -182,7 +182,6 @@
   .transcription-options label { gap:12px; }
   .backup-card { gap:24px; padding:24px; }
   .voice-list,.voice-detail { padding:24px; }
-  .calendar-connect-form { gap:20px; }
 
   .sync-page { padding:32px var(--workspace-gutter) 48px; }
   .sync-layout { grid-template-columns:minmax(0,1fr) 320px; gap:28px; }
@@ -292,7 +291,7 @@
   @container settings-content (max-width:679px) {
     .voice-browser { grid-template-columns:1fr; }
     .voice-list { border-right:0; border-bottom:1px solid var(--border); }
-    .calendar-connect-form,.reference-context-fields { grid-template-columns:1fr; }
+    .reference-context-fields { grid-template-columns:1fr; }
   }
   @container sync-files (max-width:780px) {
     .recordings-toolbar .toolbar-actions { width:100%; }

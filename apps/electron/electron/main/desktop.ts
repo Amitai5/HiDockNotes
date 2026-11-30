@@ -45,9 +45,6 @@ import { SemanticSearch } from './search/semantic-search'
 import { UtilityEmbeddingRunner } from './search/embedding-runner'
 import { searchModelDirectory } from './search/semantic-model'
 import { registerSemanticHandlers } from './ipc/semantic-handlers'
-import { CalendarService } from './calendar/calendar-service'
-import { parseCalendarInWorker } from './calendar/calendar-worker-runner'
-import { registerCalendarHandlers } from './ipc/calendar-handlers'
 import type { AssistantConversations } from './services/assistant-conversations'
 import { readReferenceContext } from './services/reference-context'
 import { registerServerConnection } from './server-connection-ipc'
@@ -65,7 +62,6 @@ let recordingDeletion: RecordingDeletionService | undefined
 let libraryBackup: LibraryBackupService | undefined
 let libraryRestore: LibraryRestoreService | undefined
 let semanticSearch: SemanticSearch | undefined
-let calendars: CalendarService | undefined
 let conversations: AssistantConversations | undefined
 let maintenanceAction: (() => Promise<void>) | undefined
 let maintenanceFinish: (() => void) | undefined
@@ -111,8 +107,6 @@ async function createWindow(): Promise<void> {
   registerSemanticHandlers(semanticSearch)
   await semanticSearch.initialize()
   recordingEvents.on('changed', () => semanticSearch?.scheduleIndex())
-  calendars = new CalendarService({ encryption, parse: parseCalendarInWorker, changed: () => { if (window && !window.isDestroyed()) window.webContents.send('calendar:changed') }, libraryChanged })
-  registerCalendarHandlers(calendars, () => shell.openExternal('https://calendar.google.com/calendar/u/0/r/settings'))
   const search = semanticSearch
   const agentTools = new LibraryAgentTools({ all: queryAll, one: queryOne }, { referenceContext: readReferenceContext, meaningSearch: (query, projectId, signal) => search.agentMatches(query, projectId, signal) })
   agentAccess = new AgentAccessController({
@@ -159,7 +153,6 @@ async function createWindow(): Promise<void> {
   else await window.loadFile(join(__dirname, '../renderer/index.html'))
   emitActivityLog('info', `${product.name} is ready.`)
   transcriptionQueue.start()
-  calendars.start()
   const pipeline = getDevicePipelineService()
   pipeline.on('state', state => { if (state.phase === 'idle') startRecordingPoll() })
   if (!restoreReview) await pipeline.initAutoConnect().catch(error => emitActivityLog('error', error instanceof Error ? error.message : 'Could not connect to the recorder.'))
@@ -187,7 +180,7 @@ app.on('before-quit', event => {
   pipeline.removeAutoConnect()
   recordingEvents.removeAllListeners('verified')
   recordingEvents.removeAllListeners('changed')
-  void Promise.allSettled([pipeline.disconnect(), transcriptionQueue?.stop(), agentAccess?.close(), recordingDeletion?.drain(), libraryBackup?.stop(), semanticSearch?.stop(), calendars?.stop(), conversations?.stop(), maintenanceAction ? undefined : libraryRestore?.stop()]).then(async results => {
+  void Promise.allSettled([pipeline.disconnect(), transcriptionQueue?.stop(), agentAccess?.close(), recordingDeletion?.drain(), libraryBackup?.stop(), semanticSearch?.stop(), conversations?.stop(), maintenanceAction ? undefined : libraryRestore?.stop()]).then(async results => {
     getDownloadService().destroy()
     try {
       if (maintenanceAction) {
